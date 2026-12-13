@@ -101,7 +101,11 @@ h1,h2,h3,.disp{font-family:Fredoka,Inter,system-ui,sans-serif;font-weight:600}
 
 /* PLAY */
 #play{display:none;gap:10px}
-#play.active{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto auto;grid-template-areas:"head" "stats" "board" "hint" "status" "ctrl"}
+#play{--lift:0px}
+#play.lift-mid{--lift:clamp(24px,9dvh,96px)}
+#play.lift-high{--lift:clamp(40px,17dvh,180px)}
+@media (max-height:700px){#play.lift-mid{--lift:clamp(12px,5dvh,40px)}#play.lift-high{--lift:clamp(24px,11dvh,80px)}}
+#play.active{padding-bottom:calc(14px + var(--sab) + var(--lift));display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto auto;grid-template-areas:"head" "stats" "board" "hint" "status" "ctrl"}
 .play-side{display:contents}
 .phead{grid-area:head;display:flex;align-items:center;gap:6px;min-width:0}
 .ptitle{flex:1;min-width:0;text-align:center;display:flex;align-items:center;justify-content:center;gap:2px}
@@ -170,7 +174,8 @@ h1,h2,h3,.disp{font-family:Fredoka,Inter,system-ui,sans-serif;font-weight:600}
   .play-side{display:flex;grid-area:side;flex-direction:column;gap:14px;min-height:0;overflow-y:auto;overflow-x:hidden;padding:2px}
   .pstats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .st{padding:10px 12px;text-align:left}
-  .ctrl{flex-direction:column;align-items:stretch;margin-top:auto;--dp:60px;gap:20px}
+  #play.active{padding-bottom:calc(14px + var(--sab))}
+  .ctrl{flex-direction:column;align-items:stretch;margin-top:auto;margin-bottom:var(--lift);--dp:60px;gap:20px}
   .ctrl .acts{grid-template-rows:52px;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   #resetBtn,#undoBtn{grid-row:1}
   .dpad{align-self:center}
@@ -225,6 +230,9 @@ h1,h2,h3,.disp{font-family:Fredoka,Inter,system-ui,sans-serif;font-weight:600}
 .howto{display:flex;flex-direction:column;gap:10px}
 .howto div{display:flex;gap:12px;align-items:flex-start;text-align:left;font-size:14px;line-height:1.45}
 .howto .n{width:28px;height:28px;border-radius:50%;background:var(--primary);color:var(--on-primary);display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;font-size:14px}
+#dpPos .chip{box-shadow:inset 0 0 0 2px var(--line);height:36px;padding:0 12px}
+#toast{position:fixed;left:50%;bottom:calc(24px + var(--sab));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:14px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:40;max-width:calc(100vw - 32px);text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:30}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}:root{--dur:0s}.sheet{transition:none}}
 </style>
@@ -325,6 +333,7 @@ h1,h2,h3,.disp{font-family:Fredoka,Inter,system-ui,sans-serif;font-weight:600}
   <div class="scroll">
     <button class="row" data-go="themes"><svg class="ic" viewBox="0 0 24 24" style="color:var(--primary)"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="16" cy="10" r="1"/></svg><span class="grow"><b>Tema</b><small id="setTheme">Gudang Kayu</small></span><svg class="ic" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
     <button class="row" id="tgDpad" role="switch"><span class="grow"><b>Tampilkan D-pad</b><small>Tombol arah di bawah papan. Geser papan tetap bisa dipakai.</small></span><span class="sw"></span></button>
+    <div class="row" id="dpPosRow" style="flex-wrap:wrap"><span class="grow" style="min-width:150px"><b>Posisi D-pad</b><small>Naikkan supaya mudah dijangkau ibu jari</small></span><span class="chips" id="dpPos" role="radiogroup" aria-label="Posisi D-pad"><button class="chip" data-v="low" role="radio">Bawah</button><button class="chip" data-v="mid" role="radio">Tengah</button><button class="chip" data-v="high" role="radio">Atas</button></span></div>
     <button class="row" id="tgVib" role="switch"><span class="grow"><b>Getaran</b><small>Getar halus saat mendorong peti (HP Android)</small></span><span class="sw"></span></button>
     <button class="row" id="tgDead" role="switch"><span class="grow"><b>Tandai peti terjebak</b><small>Peti yang tidak bisa lagi ke tujuan diwarnai merah</small></span><span class="sw"></span></button>
     <button class="row" id="howBtn2"><span class="grow"><b>Cara Main</b><small>Kontrol &amp; aturan</small></span><svg class="ic" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -341,7 +350,7 @@ h1,h2,h3,.disp{font-family:Fredoka,Inter,system-ui,sans-serif;font-weight:600}
 <script src="tema-hidup.js?v=1" data-cards=".card,.tile,.lv,.st,.chip" data-heads="h1,h2,h3,.disp" data-board="#board" data-after="#orn"></script>
 <script>
 'use strict';
-const VERSION = 5, VERSION_DATE = '12 Des 2026';
+const VERSION = 6, VERSION_DATE = '13 Des 2026';
 const RAW = {"main":[{"r":"#######|#   . #|# @   #|# $   #|#    ##|######_","o":8},{"r":"_#####|_#+  #|###  #|# $  #|#    #|######","o":15},{"r":"#######|#  ## #|# @ $ #|#  .  #|#   ###|#####__","o":17},{"r":"_######|_# @ .#|##$   #|#     #|#     #|#######","o":15},{"r":"######|#   .#|#@ # #|#    #|#  $##|#   #_|#####_","o":23},{"r":"####__|#  #__|#. #__|#  ###|# $$ #|#@  .#|######","o":34},{"r":"_######|_#    #|##$# .#|#     #|#     #|##$####|_#+#___|_###___","o":19},{"r":"__#####|###   #|#@$  ##|##$  .#|#     #|#   ###|##   .#|_######","o":23},{"r":"_######_|_#. @.#_|_#    ##|_#  $  #|####$  #|#      #|########","o":24},{"r":"########|# #    #|# ## $ #|#. .   #|#  $####|###@#___|__###___","o":25},{"r":"___#####|___#   #|####   #|#@$ $ .#|##     #|_#  ##.#|_#######","o":26},{"r":"###____|# #####|#.# . #|#  $  #|# $ $@#|###.  #|__#####","o":33},{"r":"__#####|__#  .#|####$ #|# $   #|# #@  #|# #  ##|# .   #|#######","o":34},{"r":"___#####|___#   #|####   #|#  $  .#|#   $# #|####@#.#|___#####","o":27},{"r":"########|# . ## #|#   #  #|#  $  .#|# .$$###|### @#__|__####__","o":32},{"r":"########|#.. @  #|# #  $##|# # $  #|####   #|___#  ##|___####_","o":39},{"r":"#######|#.  . #|#     #|#   @ #|#  #  #|# $$ ##|# $ .#_|######_","o":29},{"r":"######_|# .  #_|# . $##|#     #|# $ $ #|# ## @#|# #.  #|#######","o":40},{"r":"####___|#..#___|#  ####|#     #|# $   #|####$ #|__#  @#|__#####","o":46},{"r":"######_|#  @.#_|#$$ $##|# ##  #|#.    #|#    .#|# ##  #|#######","o":32},{"r":"########|# .  ..#|#  ##  #|## #   #|##$    #|#@$ $  #|####   #|___#####","o":46},{"r":"########|#   # .#|#   #. #|# ##   #|#  $$  #|# .  $@#|##  ####|_#   #__|_#####__","o":47},{"r":"__####__|###..#__|#.   ###|#      #|# # $  #|# ## $ #|# $  #@#|###  # #|__######","o":57},{"r":"_#######|_#.    #|_##  # #|### .  #|# ##  @#|# $   .#|#  $ $ #|#   ####|#####___","o":58},{"r":"_###_____|## ##____|#   #####|#.#   $@#|# # $.###|#  $ ##__|#   .#___|######___","o":67},{"r":"__######_|###    ##|#      .#|# $ $@$ #|#  #### #|#    #  #|#.  .# ##|########_","o":48},{"r":"########|#  ##  #|#  # $ #|#.#@$  #|#.##   #|#      #|# $   .#|########","o":52},{"r":"___####_|#### .#_|# $   ##|#    $ #|#@# $  #|#.###  #|#.  ## #|########","o":54},{"r":"#######_|#  .  #_|#.    ##|# .    #|### ## #|#  $   #|# $ #$ #|#   #@##|#######_","o":64},{"r":"#######_|#     #_|#  ##$##|##. #  #|#+     #|#  # $ #|#$  #  #|# . ####|#####___","o":65},{"r":"########|#   # .#|#  $@$ #|#   ## #|#  ## $#|#  #.  #|#     .#|####  ##|___####_","o":37},{"r":"___######|####@   #|#  $ $$##|##  ##  #|##      #|#       #|##.  . .#|_########","o":47},{"r":"#########|# +     #|#  .    #|# ##$#$ #|#.#  $  #|# ##  ###|###   #__|__#####__","o":55},{"r":"######__|#    ###|#      #|## .#. #|# . #$ #|#  $   #|#### $##|___##@#_|____###_","o":57},{"r":"#########|#. ##  .#|#. ###  #|#   #   #|#   $   #|# $$  @##|###    #_|__######_","o":61},{"r":"########|#  ..  #|#      #|#  #  @#|#  #   #|#  # $ #|#. #$$ #|###    #|__######","o":47},{"r":"#####___|#   ##__|#$   ###|# $$ # #|#   ##.#|#   #  #|#   @. #|#.     #|########","o":49},{"r":"######__|#    ###|#    #.#|#   # .#|#   ##@#|#    $ #|###$ $.#|__#  ###|__####__","o":59},{"r":"#######_|#.  . ##|#  # $ #|#  ## @#|#    $ #|#  ##$ #|#. #   #|########","o":62},{"r":"___######|####    #|#   $  +#|#   #   #|#   ## ##|# $$# . #|#   ##.##|########_","o":63},{"r":"___#####_|___#@  #_|#### $$##|# $  #  #|# .     #|# .   ###|#. . $##_|####   #_|___#####_","o":64},{"r":"########|#  . # #|# @$ $ #|#  $##.#|#   #. #|##$    #|_#   . #|_#######","o":68},{"r":"__####___|###  ####|# .     #|# $ $ $ #|##### ###|_# . @# #|###    .#|#       #|#########","o":68},{"r":"######___|# ## ####|#. .    #|#  .  ###|# .$### #|#@$ $   #|###  $ ##|__#    #_|__######_","o":69},{"r":"#########|# $ .#  #|#   $## #|#  # $. #|#.@#    #|#.   $###|##     #_|_#######_","o":69},{"r":"__######|###    #|# $ $. #|# $    #|# $#####|#  #.# #|#  . @.#|###   ##|__#####_","o":77},{"r":"#######__|#   # ###|# #$  $@#|# # #  ##|# $ #  .#|# $     #|#       #|#  ...# #|#########","o":80},{"r":"#####___|#   ####|##  .  #|###$# .#|#@$    #|#  #. $#|##$# . #|_#    ##|_######_","o":91},{"r":"__#######|###   #@#|#. ##  $#|# ####$ #|# # $   #|#     $.#|# ..    #|##      #|_########","o":56},{"r":"___####__|___#  ##_|__##   ##|_## $$$ #|## $    #|#  . #  #|# @  .  #|#..     #|#########","o":70},{"r":"__######_|__# #  #_|### $  ##|#  .# $ #|##  .$$ #|#    @# #|##  ##  #|_#.  .  #|_########","o":88},{"r":"_########|## #    #|#  ## . #|#.  # . #|#  $# $ #|#  $  $ #|#.@#   ##|########_","o":56},{"r":"######__|#  # ###|# .   .#|#    $ #|#. ##  #|# .# $ #|# $@$  #|### #  #|__######","o":62},{"r":"__####___|_##  ####|## .    #|#  #.   #|# $###  #|#  #    #|# $$ .  #|#  @    #|#########","o":66},{"r":"#########|#..     #|# .  #. #|##      #|## $ $$ #|# @###  #|#  ## $ #|####    #|___######","o":72},{"r":"########|#      #|#$   . #|# $  #.#|#.#. ###|# $  $@#|#   # ##|#   ###_|#####___","o":75},{"r":"_#####___|_#   ####|###$ # .#|#  ...$ #|#   ##$ #|# $ # @ #|#    ####|######___","o":84},{"r":"########|#.     #|# ##   #|# $  $ #|## # $ #|## ## $#|# @   .#|#  ..###|######__","o":85},{"r":"########_|#    . #_|#   .#$##|# ## #  #|###  .  #|# $$   .#|#@  ##$##|#      #_|########_","o":130},{"r":"___######|####.   #|#.     @#|# $ $ $##|###### ##|_##     #|_#.     #|_#   ####|_#####___","o":94}],"daily":[{"r":"#######__|#..##@#__|#   .$###|#       #|#     $ #|# ##  $ #|# #    ##|########_","o":45},{"r":"___######|_### #  #|## $ $$ #|# @     #|#  ##  .#|#  #    #|# .  .  #|#########","o":52},{"r":"___#####|####.. #|#  #   #|# $$   #|# @# . #|# $ #  #|#  #   #|#  ##  #|########","o":54},{"r":"####_####|#  ###  #|##. #   #|#..$$   #|# @$  # #|#   # ###|#######__","o":44},{"r":"__####___|__#  ####|###   $@#|# # . .##|# ###$  #|#    $  #|##   # .#|_########","o":47},{"r":"__######|###    #|#@$ $  #|#    # #|#  #####|#.   $ #|#   .  #|# .    #|########","o":63},{"r":"########|#      #|#   $  #|# $##. #|##@#   #|##$    #|#  ..  #|########","o":61},{"r":"___#####|___#   #|####$  #|#+$    #|### # ##|# . #$ #|##    .#|_#   ###|_#####__","o":53},{"r":"#####___|#   ####|#.     #|#.# .  #|##    @#|_##$$  #|_#   $##|_#     #|_#######","o":50},{"r":"#########|# ##  . #|#      .#|#   #   #|#   # # #|#$#$$ # #|#. @# ###|#######__","o":53},{"r":"########|#      #|#@   . #|# $##  #|## # # #|#  $ ###|#..$  #_|#     #_|#######_","o":44},{"r":"######___|#    ####|# #   $ #|# ## #$@#|#.   #  #|#..   $ #|#    ## #|#########","o":52},{"r":"#########|#.   #  #|#  $ #  #|#  $ #  #|# @# ## #|###   $ #|__#.  . #|__#######","o":56},{"r":"_#####___|##   ####|#    #.@#|#  ##   #|#  #    #|# $$$  ##|##  . .#_|_#######_","o":72},{"r":"#######_|#     ##|##  $$@#|##.  $ #|#   ####|#      #|#      #|#.   .##|#######_","o":41},{"r":"_#######|_#     #|###.  .#|#@$    #|# ##$ .#|# #  $ #|###  ###|__#  #__|__####__","o":40},{"r":"__######|_##  ..#|## # . #|#  ##  #|#    $ #|#   $$@#|#    ###|#    #__|######__","o":59},{"r":"_####___|_#+ #___|##$$####|#  $   #|## #   #|#  ## ##|#   . .#|#   ####|#####___","o":56},{"r":"#######__|#..  .#__|#     ###|### $   #|##  ##  #|# $$#####|#@   #___|######___","o":49},{"r":"__####___|__#@ #___|__#$$####|### $   #|#   #.  #|##.   ###|_#.   #__|_######__","o":54},{"r":"__######|__#.  .#|### $ ##|# @.$##_|#  # ##_|#   $ #_|#     #_|#######_","o":88},{"r":"___#####|####   #|#  $$  #|#  $@  #|###    #|#     .#|#### .##|___#. #_|___####_","o":41},{"r":"######__|#   .###|# $$ $ #|# #    #|###  # #|#  # . #|#. @   #|#      #|########","o":61},{"r":"___####__|___#  ###|####  $ #|#.      #|#    $$ #|#.  #@###|# . ###__|#####____","o":45},{"r":"######___|#  # ###_|# .#  .##|##    . #|# $ $$  #|#@##  ###|###   #__|__#####__","o":68},{"r":"___#####|___#  .#|####   #|# #@$.##|#  $# .#|#   $  #|#  ##  #|###### #|_____###","o":69},{"r":"_#######|## .   #|#.  ## #|#   # .#|#      #|#   #  #|# $$ $ #|### @###|__####__","o":49},{"r":"###__####|# #_##  #|# ### $ #|# $ $   #|#    @  #|# .   ###|###.  . #|__#######","o":50},{"r":"_########|##      #|# .     #|#   #  .#|#  $##. #|# $$ ####|# @  #___|######___","o":47},{"r":"########_|# #    ##|#  .##$ #|### #   #|##   $ @#|#  . $###|##  . #__|_######__","o":94}]};
 const TIERS = [{id:'p',name:'Pemula',from:0,to:20},{id:'m',name:'Menengah',from:20,to:40},{id:'h',name:'Mahir',from:40,to:60}];
 const DR=[-1,1,0,0], DC=[0,0,-1,1], DCH='udlr', DNAME=['atas','bawah','kiri','kanan'];
@@ -403,7 +412,7 @@ const ORN={
 
 /* ---------- storage ---------- */
 const KEY='sokoban-iiddon';
-function defaults(){return {v:1,theme:'gudang',dpad:true,vib:true,dead:true,lv:{},prog:{},hints:{},last:null,daily:{streak:0,best:0,lastDate:null,done:{}},stats:{moves:0,pushes:0,time:0,undo:0,hints:0,wins:0,restarts:0},tier:0};}
+function defaults(){return {v:1,theme:'gudang',dpad:true,dpadPos:'mid',vib:true,dead:true,lv:{},prog:{},hints:{},last:null,daily:{streak:0,best:0,lastDate:null,done:{}},stats:{moves:0,pushes:0,time:0,undo:0,hints:0,wins:0,restarts:0},tier:0};}
 function migrate(d){
   const base=defaults();
   if(!d||typeof d!=='object')return base;
@@ -871,7 +880,10 @@ function renderSettings(){
   tg('#tgDpad',S.dpad);tg('#tgVib',S.vib);tg('#tgDead',S.dead);
   $('#verTxt').textContent=`Sokoban · versi ${VERSION} (${VERSION_DATE})`;
 }
-function applyDpad(){$('#dpad').classList.toggle('off',!S.dpad);$('#play').classList.toggle('nodpad',!S.dpad);}
+function applyDpad(){const p=$('#play');$('#dpad').classList.toggle('off',!S.dpad);p.classList.toggle('nodpad',!S.dpad);
+  p.classList.toggle('lift-mid',S.dpadPos==='mid');p.classList.toggle('lift-high',S.dpadPos==='high');
+  $$('#dpPos .chip').forEach(c=>{const on=c.dataset.v===S.dpadPos;c.classList.toggle('on',on);c.setAttribute('aria-checked',on);});$('#dpPosRow').style.display=S.dpad?'':'none';}
+$$('#dpPos .chip').forEach(c=>c.onclick=()=>{S.dpadPos=c.dataset.v;save();applyDpad();});
 $('#tgDpad').onclick=()=>{S.dpad=!S.dpad;save();applyDpad();renderSettings();};
 $('#tgVib').onclick=()=>{S.vib=!S.vib;save();renderSettings();};
 $('#tgDead').onclick=()=>{S.dead=!S.dead;save();renderSettings();};
@@ -909,40 +921,56 @@ $('#howBtn').onclick=showHowto;$('#howBtn2').onclick=showHowto;
    pertama (baru dibuka / setelah update), pengaman sementara memakai CloseWatcher. */
 /* Dibuka di dalam Arena Logika: tombol kembali diatur oleh Arena */
 const IN_ARENA=(()=>{try{return window.self!==window.top}catch(_){return true}})();
-const Nav={id:Date.now().toString(36)+Math.random().toString(36).slice(2),depth:0,ignore:0,cw:null,exiting:false,
-  desired(){let d=scrStack.length;if(sheetOpen)d++;if(dlgOpen)d+=dlgByBack?-1:1;return Math.max(0,d);},
+const HAS_CW='CloseWatcher' in window;
+const STANDALONE=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;
+// Aplikasi terpasang + CloseWatcher: tanpa entri riwayat, supaya window.close() tetap diizinkan saat Keluar
+const USE_HISTORY=!HAS_CW||!STANDALONE;
+const Nav={id:Date.now().toString(36)+Math.random().toString(36).slice(2),depth:0,ignore:0,cw:null,exiting:false,active:false,off:0,topAct:true,
+  desired(){let d=scrStack.length;if(sheetOpen)d++;if(dlgOpen&&!dlgByBack)d++;return d;}, // pop up dari tombol kembali tetap dijaga satu entri
   sync(){
-    if(this.exiting||this.ignore||IN_ARENA)return;
-    const want=this.desired();
+    if(this.exiting||IN_ARENA)return;
+    this.watch();                      // lapis 1: CloseWatcher, selalu terpasang
+    if(!USE_HISTORY||this.ignore)return;
+    // lapis 2: entri riwayat sedalam layar yang terbuka. Chrome melewati entri yang dibuat tanpa sentuhan,
+    // jadi kalau entri teratas belum dari sentuhan, entri baru ditambahkan begitu ada sentuhan sah.
+    let want=this.desired()+this.off;
+    if(this.active&&!this.topAct&&this.depth>0&&want<=this.depth){this.off+=this.depth-want+1;want=this.desired()+this.off;}
     if(want>this.depth){
-      if(!this.active){this.watch();return;}
-      this.unwatch();
       while(this.depth<want){this.depth++;try{history.pushState({sk:this.id,n:this.depth},'');}catch(e){}}
+      this.topAct=this.active;
     }else if(want<this.depth){const k=this.depth-want;this.depth=want;this.ignore++;history.go(-k);}
   },
-  watch(){ // pengaman sebelum ada sentuhan pertama
-    if(this.cw||IN_ARENA||!('CloseWatcher' in window))return;
-    try{this.cw=new CloseWatcher();this.cw.onclose=()=>{this.cw=null;if(this.exiting)return;this.depth=Math.max(0,this.depth-1);onBack();};}catch(e){this.cw=null;}
+  watch(){
+    if(this.cw||this.exiting||IN_ARENA||!HAS_CW)return;
+    try{this.cw=new CloseWatcher();this.cw.onclose=()=>{this.cw=null;if(this.exiting)return;this.watch();onBack();};}catch(e){this.cw=null;}
   },
   unwatch(){if(this.cw){const c=this.cw;this.cw=null;c.onclose=null;try{c.destroy();}catch(e){}}},
-  active:false,
-  exit(){
+  exit(){ // hanya dari tombol Keluar
     this.exiting=true;this.unwatch();save(true);
-    const k=this.depth+1;this.depth=0;history.go(-k);
-    setTimeout(()=>{try{window.close();}catch(e){}},150);
-    setTimeout(()=>{if(document.visibilityState==='visible'){this.exiting=false;this.sync();}},900);
+    try{window.close();}catch(e){}                                   // 1) aplikasi terpasang
+    setTimeout(()=>{if(!document.hidden&&USE_HISTORY){const k=this.depth+1;this.depth=0;history.go(-k);}},150); // 2) browser
+    setTimeout(()=>{                                                   // 3) cadangan terakhir
+      if(document.hidden)return;
+      const n=history.state&&history.state.sk?(history.state.n||0):0;
+      if(n){this.depth=0;history.go(-n);}
+      toast('Tekan tombol kembali sekali lagi untuk keluar');
+      setTimeout(()=>{if(document.hidden)return;this.exiting=false;this.off=0;this.depth=history.state&&history.state.sk?(history.state.n||0):0;this.sync();},4000);
+    },700);
   }
 };
+function toast(t){let el=$('#toast');if(!el){el=document.createElement('div');el.id='toast';el.setAttribute('role','status');document.body.appendChild(el);}
+  el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),3500);}
 // entri riwayat dari pemuatan sebelumnya (misal setelah update) tetap dipakai
-if(history.state&&history.state.sk){Nav.depth=history.state.n||0;}
+if(USE_HISTORY&&history.state&&history.state.sk){Nav.depth=history.state.n||0;}
 addEventListener('popstate',e=>{
   const st=e.state,n=st&&st.sk?(st.n||0):0;
   if(Nav.ignore){Nav.ignore--;Nav.depth=n;Nav.sync();return;}
-  if(Nav.exiting)return;
+  if(Nav.exiting||!USE_HISTORY)return;
   if(n>=Nav.depth){Nav.depth=n;return;}
-  Nav.depth=n;onBack();
+  Nav.depth=n;onBack();Nav.sync(); // pasang ulang langsung
 });
-['click','pointerup','touchend','keydown'].forEach(t=>addEventListener(t,()=>{Nav.active=true;setTimeout(()=>Nav.sync(),0);},true));
+['click','pointerup','touchend','keydown'].forEach(t=>addEventListener(t,()=>{if(Nav.exiting)return;Nav.active=true;Nav.sync();},true));
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!IN_ARENA){e.preventDefault();if(!Nav.exiting)onBack();}});
 if(IN_ARENA)addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.type==='arena-back')onBack();});
 async function onBack(){
   if(dlgOpen){dlgResolve&&dlgResolve(false);return;}
